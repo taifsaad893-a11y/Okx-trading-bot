@@ -61,11 +61,10 @@ def current_price(symbol):
 def track_active(state, persist=None):
     changed = False
     for sid, trade in list(state["active"].items()):
-        if trade["symbol"] != "XAUUSD":
-            continue  # USDJPY monitoring disabled; retain historical state.
-        interval = "5min" if trade["symbol"] == "XAUUSD" else "1h"
-        symbol = "XAU/USD" if trade["symbol"] == "XAUUSD" else "USD/JPY"
-        bars = get_candles(symbol, interval, 100)
+        if trade["symbol"] not in ("XAUUSD", "NASDAQ100"):
+            continue  # Historical USDJPY monitoring remains disabled.
+        interval = "5min" if trade["symbol"] == "XAUUSD" else "15min"
+        symbol = "XAU/USD" if trade["symbol"] == "XAUUSD" else "NDX"
         opened = datetime.fromisoformat(trade["opened_at"])
         bars = [b for b in bars if candle_time(b.ts) >= opened]
         side = trade["side"]
