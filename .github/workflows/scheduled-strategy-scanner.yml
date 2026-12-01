@@ -1,4 +1,4 @@
-name: Scheduled XAUUSD Gold Scanner
+name: Scheduled Gold + Nasdaq Scanner
 
 'on':
   # External cron-job.org dispatch is the verified scheduler.
