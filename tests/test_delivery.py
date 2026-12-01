@@ -54,7 +54,7 @@ class DeliveryTests(unittest.TestCase):
         self.assertEqual(signal['timeframe'], '15m')
         self.assertEqual(signal['side'], 'LONG')
 
-    def test_price_request_shared_by_both_strategies(selfself):
+    def test_price_request_shared_by_both_strategies(self):
         alerts._PRICE_CACHE.clear()
         response = Mock(ok=True)
         response.json.return_value = {'price': '4100'}
