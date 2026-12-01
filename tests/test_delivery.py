@@ -41,7 +41,20 @@ class DeliveryTests(unittest.TestCase):
             with self.assertRaises(RuntimeError):
                 scanner.scan_all()
 
-    def test_price_request_shared_by_both_strategies(self):
+    def test_nasdaq_breakout_signal_uses_ndx_and_15m(self):
+        candles = []
+        for i in range(40):
+            candles.append(scanner.Candle(f'2026-11-10 00:{i:02d}:00', 100, 101, 99, 100))
+        candles[-2] = scanner.Candle('2026-11-10 00:38:00', 100, 101, 99, 100)
+        candles[-1] = scanner.Candle('2026-11-10 00:39:00', 100, 105, 99, 104)
+        with patch.object(scanner, 'get_candles', side_effect=[candles, candles]):
+            signal = scanner.atr_candle_breakout_nasdaq()
+        self.assertIsNotNone(signal)
+        self.assertEqual(signal['symbol'], 'NASDAQ100')
+        self.assertEqual(signal['timeframe'], '15m')
+        self.assertEqual(signal['side'], 'LONG')
+
+    def test_price_request_shared_by_both_strategies(selfself):
         alerts._PRICE_CACHE.clear()
         response = Mock(ok=True)
         response.json.return_value = {'price': '4100'}
