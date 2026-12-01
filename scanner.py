@@ -143,6 +143,68 @@ def atr_candle_breakout_xau() -> Optional[dict]:
     print(f'ATR SIGNAL | {side} | {setup_type} | score={score:.1f} | ' + z['analysis'], flush=True)
     return z
 
+
+def atr_candle_breakout_nasdaq() -> Optional[dict]:
+    # Nasdaq-100 (NDX), closed 15m candles. Higher-timeframe checks are score-only.
+    c = get_candles('NDX', '15min', 100)
+    a = atr(c[:-1])
+    x, prev = c[-1], c[-2]
+    body = abs(x.c-x.o)
+    if body < 0.8*a:
+        print(f'NDX CHECK | {x.ts} | no setup: weak candle body', flush=True)
+        return None
+    side = None
+    setup_type = None
+    if x.c > prev.h + 0.05*a:
+        side, setup_type = 'LONG', 'BREAKOUT'
+    elif x.c < prev.l - 0.05*a:
+        side, setup_type = 'SHORT', 'BREAKOUT'
+    elif len(c) >= 4:
+        ref = c[-3]
+        if prev.c > ref.h + 0.05*a and x.l <= ref.h + 0.12*a and x.c > ref.h and x.c > x.o and body >= 0.4*a:
+            side, setup_type = 'LONG', 'BREAKOUT RETEST'
+        elif prev.c < ref.l - 0.05*a and x.h >= ref.l - 0.12*a and x.c < ref.l and x.c < x.o and body >= 0.4*a:
+            side, setup_type = 'SHORT', 'BREAKOUT RETEST'
+    if not side:
+        print(f'NDX CHECK | {x.ts} | no confirmed breakout/retest', flush=True)
+        return None
+    stop = min(x.l, prev.l)-0.15*a if side == 'LONG' else max(x.h, prev.h)+0.15*a
+    z = levels(side, x.c, stop)
+    if not z: return None
+    score, notes = 5.0, []
+    try:
+        h1 = get_candles('NDX', '1h', 240)
+        closes = [v.c for v in h1]
+        e50, e200 = ema(closes, 50), ema(closes, 200)
+        aligned = (side == 'LONG' and closes[-1] > e50 > e200) or (side == 'SHORT' and closes[-1] < e50 < e200)
+        if aligned: score += 1.5; notes.append('1H EMA50/200 aligned')
+        else: notes.append('1H EMA not aligned (quality only)')
+    except Exception as exc:
+        notes.append('1H EMA unavailable: ' + str(exc)[:80])
+    vols = [v.volume for v in c[-21:-1] if v.volume is not None]
+    if x.volume is not None and len(vols) >= 10:
+        avg_vol = sum(vols)/len(vols)
+        if avg_vol > 0 and x.volume >= 1.15*avg_vol: score += 1.0; notes.append('volume > 1.15x average')
+        else: notes.append('volume not expanded (quality only)')
+    else: notes.append('volume unavailable from feed')
+    recent = c[-41:-1]
+    if side == 'LONG':
+        levels_above = [v.h for v in recent if v.h > x.c]
+        room = min(levels_above)-x.c if levels_above else None
+    else:
+        levels_below = [v.l for v in recent if v.l < x.c]
+        room = x.c-max(levels_below) if levels_below else None
+    if room is None or room >= abs(x.c-stop): score += 0.5; notes.append('S/R room acceptable')
+    else: notes.append('nearby S/R: caution')
+    z.update(strategy='NASDAQ ATR CANDLE BREAKOUT PRO', symbol='NASDAQ100', timeframe='15m',
+             setup_id=f'ATR-NDX-{x.ts}', closed_at=(candle_time(x.ts)+timedelta(minutes=15)).isoformat(),
+             max_age_minutes=17, max_deviation=0.35*a, setup_type=setup_type,
+             score=round(score,1), quality='A' if score >= 6.5 else 'B', analysis='; '.join(notes), atr=a,
+             data_source='Twelve Data NDX index')
+    print(f'NDX SIGNAL | {side} | {setup_type} | score={score:.1f} | ' + z['analysis'], flush=True)
+    return z
+
+
 def daily_range_breakout_usdjpy() -> Optional[dict]:
     d = get_candles("USD/JPY", "1day", 12)
     h = get_candles("USD/JPY", "1h", 80)
@@ -172,11 +234,17 @@ def scan_all() -> list[dict]:
     except Exception as e:
         print(f"atr_candle_breakout_xau: ERROR: {e}", flush=True)
         raise RuntimeError("Incomplete market scan; see strategy status above")
+    # Nasdaq provider/API-plan errors are isolated so a successful gold scan is retained.
+    try:
+        s=atr_candle_breakout_nasdaq()
+        if s: out.append(s)
+    except Exception as e:
+        print(f"atr_candle_breakout_nasdaq: SKIPPED: {e}", flush=True)
     return out
 
 
 def main():
-    print("XAUUSD STRATEGY SCANNER - SIGNALS ONLY")
+    print("XAUUSD + NASDAQ100 STRATEGY SCANNER - SIGNALS ONLY")
     signals=scan_all()
     if not signals: print("NO NEW SETUP")
     for s in signals:
