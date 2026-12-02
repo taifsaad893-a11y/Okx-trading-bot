@@ -45,7 +45,7 @@ def current_price(symbol):
     if symbol in _PRICE_CACHE:
         return _PRICE_CACHE[symbol]
     # Live reference, not the signal candle close.
-    api_symbol = {"XAUUSD": "XAU/USD", "NASDAQ100": "NDX", "USDJPY": "USD/JPY"}.get(symbol, symbol)
+    api_symbol = "XAU/USD" if symbol == "XAUUSD" else "USD/JPY"
     r = requests.get("https://api.twelvedata.com/price",
                      params={"symbol": api_symbol, "apikey": os.environ["TWELVE_DATA_API_KEY"]},
                      timeout=20)
@@ -61,10 +61,11 @@ def current_price(symbol):
 def track_active(state, persist=None):
     changed = False
     for sid, trade in list(state["active"].items()):
-        if trade["symbol"] not in ("XAUUSD", "NASDAQ100"):
-            continue  # Historical USDJPY monitoring remains disabled.
-        interval = "5min" if trade["symbol"] == "XAUUSD" else "15min"
-        symbol = "XAU/USD" if trade["symbol"] == "XAUUSD" else "NDX"
+        if trade["symbol"] != "XAUUSD":
+            continue  # USDJPY monitoring disabled; retain historical state.
+        interval = "5min" if trade["symbol"] == "XAUUSD" else "1h"
+        symbol = "XAU/USD" if trade["symbol"] == "XAUUSD" else "USD/JPY"
+        bars = get_candles(symbol, interval, 100)
         opened = datetime.fromisoformat(trade["opened_at"])
         bars = [b for b in bars if candle_time(b.ts) >= opened]
         side = trade["side"]
@@ -137,7 +138,7 @@ def main():
             (signal["side"] == "SHORT" and (price >= signal["sl"] or price <= signal["tp1"]))):
             print(f"SKIP EXPIRED | {sid} | now={price:.5f}", flush=True)
             continue
-        message = (f"🚨 **NEW MARKET SIGNAL — ATR BREAKOUT PRO**\nالاستراتيجية: {signal['strategy']}\n"
+        message = (f"🚨 **NEW GOLD SIGNAL — ATR BREAKOUT PRO**\nالاستراتيجية: {signal['strategy']}\n"
                    f"الرمز: {signal['symbol']} | الفريم: {signal['timeframe']}\n"
                    f"الاتجاه: {signal['side']}\n"
                    f"Entry: {signal['entry']:.5f} | السعر الآن: {price:.5f}\n"
