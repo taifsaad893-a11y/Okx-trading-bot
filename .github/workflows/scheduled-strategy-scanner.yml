@@ -1,4 +1,4 @@
-name: Scheduled Gold + Nasdaq Scanner
+name: Scheduled XAUUSD Gold Scanner
 
 'on':
   # External cron-job.org dispatch is the verified scheduler.
@@ -8,7 +8,7 @@ name: Scheduled Gold + Nasdaq Scanner
     paths:
       - '.github/workflows/scheduled-strategy-scanner.yml'
       - 'scanner.py'
-      - 'telegram_alerts.py'\n      - 'tests/test_delivery.py'
+      - 'telegram_alerts.py'
 
 permissions:
   contents: write
