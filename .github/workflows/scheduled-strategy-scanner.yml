@@ -1,7 +1,9 @@
 name: Scheduled XAUUSD Gold Scanner
 
 'on':
-  # External cron-job.org dispatch is the verified scheduler.
+  # GitHub Actions runs this scanner every 15 minutes (UTC).
+  schedule:
+    - cron: '*/15 * * * *'
   workflow_dispatch:
   push:
     branches: [main]
@@ -41,4 +43,3 @@ jobs:
           TELEGRAM_CHAT_ID: ${{ secrets.TELEGRAM_CHAT_ID }}
         run: |
           python telegram_alerts.py
-
