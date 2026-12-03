@@ -9,6 +9,7 @@ name: Scheduled XAUUSD Gold Scanner
       - '.github/workflows/scheduled-strategy-scanner.yml'
       - 'scanner.py'
       - 'telegram_alerts.py'
+      - 'tests/test_delivery.py'
 
 permissions:
   contents: write
