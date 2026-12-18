@@ -90,11 +90,10 @@ def atr_candle_breakout_xau() -> Optional[dict]:
     a = atr(c[:-1])
     x, prev = c[-1], c[-2]
     body = abs(x.c-x.o)
-    if body < 0.8*a:
-        print(f'ATR CHECK | {x.ts} | no setup: weak candle body', flush=True)
-        return None
     side = None
     setup_type = None
+    # Keep the stronger threshold for direct breakouts, but allow a valid
+    # retest candle to qualify at 0.4 ATR. Do not reject it before retest checks.
     if body >= 0.8*a and x.c > prev.h + 0.05*a:
         side, setup_type = 'LONG', 'BREAKOUT'
     elif body >= 0.8*a and x.c < prev.l - 0.05*a:
@@ -106,6 +105,8 @@ def atr_candle_breakout_xau() -> Optional[dict]:
         elif prev.c < ref.l - 0.05*a and x.h >= ref.l - 0.12*a and x.c < ref.l and x.c < x.o and body >= 0.4*a:
             side, setup_type = 'SHORT', 'BREAKOUT RETEST'
     if not side:
+        if body < 0.4*a:
+            print(f'ATR CHECK | {x.ts} | no setup: weak candle body', flush=True)
         print(f'ATR CHECK | {x.ts} | no confirmed breakout/retest', flush=True)
         return None
     stop = min(x.l, prev.l)-0.15*a if side == 'LONG' else max(x.h, prev.h)+0.15*a
