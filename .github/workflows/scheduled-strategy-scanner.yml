@@ -3,7 +3,7 @@ name: Scheduled XAUUSD Gold Scanner
 'on':
   # GitHub Actions runs this scanner every 15 minutes (UTC).
   schedule:
-    - cron: '*/15 * * * *'
+    - cron: '7,22,37,52 * * * *'
   workflow_dispatch:
   push:
     branches: [main]
